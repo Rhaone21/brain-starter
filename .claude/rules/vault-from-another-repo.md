@@ -70,6 +70,15 @@ If a run ends early you get **no answer**, not a truncated one, plus the evidenc
 
 Answers land in `.claude/om-reasoning/` (gitignored) marked `confidence: inferred`. They are deliberately **not** recorded as memories — a spawned conclusion is reasoning, not verified knowledge, and the calling session decides whether any of it earns a `remember`.
 
+### Per-prompt recall hook (optional, Claude Code)
+
+`.claude/scripts/recall-hook.ts` makes the lookup automatic instead of advisory. Registered as a **user-scope** `UserPromptSubmit` hook in `~/.claude/settings.json`, it runs on every prompt in every repo, reads qmd's FTS5 table directly (no second index), and injects at most three `path § heading — description` pointers when a note clears a precision gate. Most prompts inject nothing, by design. It applies the same scope as `search` and `recall` above, fails open, injects each path once per session, and logs one line per call to `.claude/recall-hook.jsonl`. Set `OM_RECALL=off` to disable it. The gate is explained in `lib/prompt-recall.ts`.
+
+```json
+{ "hooks": { "UserPromptSubmit": [ { "hooks": [ { "type": "command", "timeout": 5,
+  "command": "node --disable-warning=ExperimentalWarning --experimental-strip-types \"<vault>/.claude/scripts/recall-hook.ts\"" } ] } ] } }
+```
+
 ### Which memories reach which project
 
 This is the part worth understanding, and it is what the layer is for. Every memory declares its reach when written:
