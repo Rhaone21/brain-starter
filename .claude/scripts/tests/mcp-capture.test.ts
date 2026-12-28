@@ -284,6 +284,25 @@ describe("rendering a capture", () => {
 		assert.equal(wikilinkTo("2026-01-01-x", "Draft [v2] #3"), "[[2026-01-01-x|Draft v2 #3]]");
 	});
 
+	// A `/` in a name does not break the link loudly — it re-roots it, so the
+	// target reads as `<folder>/<note>` and silently resolves to nothing. Branch
+	// names in titles made this the common case, not the exotic one.
+	test("a path separator in a name links by basename, like any other terminator", () => {
+		assert.equal(
+			wikilinkTo("2026-11-08-login-toggle", "Login toggle on feat/login-form"),
+			"[[2026-11-08-login-toggle|Login toggle on feat/login-form]]",
+		);
+		assert.equal(
+			wikilinkTo("2026-11-08-login-toggle", "Login toggle on feat\\login-form"),
+			"[[2026-11-08-login-toggle|Login toggle on feat\\login-form]]",
+		);
+		// The target half must carry no separator, or the link points at a folder.
+		const [target] = extractWikilinkTargets(
+			wikilinkTo("2026-11-08-login-toggle", "Login toggle on feat/login-form"),
+		);
+		assert.ok(target && !target.includes("/"), target);
+	});
+
 	test("a basename that itself holds a terminator is written as plain text, never a broken link", () => {
 		assert.equal(wikilinkTo("Old #7 note", "Old #7 note"), "Old #7 note");
 	});
