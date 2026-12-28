@@ -24,10 +24,10 @@ const flags = new Set(process.argv.slice(2));
 const DRY = flags.has("--dry-run");
 const KNOWN = ["--dry-run", "--session-notes", "--no-qmd"];
 const unknown = [...flags].filter((f) => !KNOWN.includes(f));
-if (unknown.length) fail(`Opsi tidak dikenal: ${unknown.join(" ")}. Yang ada: ${KNOWN.join(" ")}`);
+if (unknown.length) fail(`Unknown option: ${unknown.join(" ")}. Available: ${KNOWN.join(" ")}`);
 
 const [major, minor] = process.versions.node.split(".").map(Number);
-if (major < 22 || (major === 22 && minor < 13)) fail(`Butuh Node.js 22.13 ke atas, terpasang ${process.versions.node}.`);
+if (major < 22 || (major === 22 && minor < 13)) fail(`Node.js 22.13 or later is required, found ${process.versions.node}.`);
 
 const OM = join(VAULT, ".claude", "scripts", "om-mcp.mjs");
 const TS = "node --disable-warning=ExperimentalWarning --experimental-strip-types";
@@ -35,10 +35,10 @@ const RECALL = `${TS} "${join(VAULT, ".claude", "scripts", "recall-hook.ts")}"`;
 const problems = [];
 
 function fail(msg) {
-	console.error(`GAGAL: ${msg}`);
+	console.error(`ERROR: ${msg}`);
 	process.exit(1);
 }
-const say = (msg) => console.log(`${DRY ? "[simulasi] " : ""}${msg}`);
+const say = (msg) => console.log(`${DRY ? "[dry run] " : ""}${msg}`);
 const warn = (msg) => { problems.push(msg); console.log(`! ${msg}`); };
 
 /** npm shims are .cmd files on Windows, which need a shell and quoted arguments. */
@@ -49,8 +49,8 @@ const has = (cmd) => run(cmd, ["--version"]).status === 0;
 
 function save(path, text) {
 	const old = existsSync(path) ? readFileSync(path, "utf8") : null;
-	if (old === text) return say(`sudah sesuai: ${path}`);
-	say(`tulis: ${path}`);
+	if (old === text) return say(`up to date: ${path}`);
+	say(`write: ${path}`);
 	if (DRY) return;
 	mkdirSync(dirname(path), { recursive: true });
 	if (old !== null && !existsSync(`${path}.bak-brain`)) copyFileSync(path, `${path}.bak-brain`);
@@ -64,7 +64,7 @@ function editJson(path, edit) {
 		try {
 			data = JSON.parse(readFileSync(path, "utf8") || "{}");
 		} catch {
-			return warn(`${path} bukan JSON murni, dilewati. Tambahkan manual (lihat README).`);
+			return warn(`${path} is not plain JSON, skipped. Add the settings by hand (see README).`);
 		}
 	}
 	edit(data);
@@ -97,13 +97,13 @@ function addInstructions(path) {
 function addMcp(cli, addArgs) {
 	const got = run(cli, ["mcp", "get", "om"]);
 	if (got.status === 0) {
-		if (`${got.stdout}${got.stderr}`.includes(OM)) return say(`sudah terdaftar: server om di ${cli}`);
-		return warn(`${cli} sudah punya server "om" yang mengarah ke tempat lain, tidak diubah.`);
+		if (`${got.stdout}${got.stderr}`.includes(OM)) return say(`already registered: om server in ${cli}`);
+		return warn(`${cli} already has an "om" server that points elsewhere, left unchanged.`);
 	}
-	say(`daftarkan server om di ${cli}`);
+	say(`register om server in ${cli}`);
 	if (DRY) return;
 	const r = run(cli, ["mcp", "add", ...addArgs, "om", "--", "node", OM]);
-	if (r.status !== 0) warn(`${cli} mcp add gagal: ${(r.stderr || r.stdout || "").trim().slice(0, 300)}`);
+	if (r.status !== 0) warn(`${cli} mcp add failed: ${(r.stderr || r.stdout || "").trim().slice(0, 300)}`);
 }
 
 console.log(`Vault: ${VAULT}`);
@@ -116,7 +116,7 @@ if (has("claude")) {
 	const dir = join(HOME, ".claude");
 	addMcp("claude", ["-s", "user"]);
 	const python = has(PY);
-	if (!python) warn(`${PY} tidak ada: sinkron memori Claude ke vault tidak dipasang.`);
+	if (!python) warn(`${PY} not found: Claude memory sync was not installed.`);
 	editJson(join(dir, "settings.json"), (d) => {
 		addHook(d, "UserPromptSubmit", "recall-hook.ts", { hooks: [{ type: "command", command: RECALL, timeout: 5 }] });
 		if (python) {
@@ -145,7 +145,7 @@ if (has("gemini")) {
 	console.log("\n== Gemini CLI");
 	editJson(join(HOME, ".gemini", "settings.json"), (d) => {
 		const servers = (d.mcpServers ??= {});
-		if (servers.om && !servers.om.args?.includes(OM)) warn('Gemini sudah punya server "om" yang mengarah ke tempat lain, tidak diubah.');
+		if (servers.om && !servers.om.args?.includes(OM)) warn('Gemini already has an "om" server that points elsewhere, left unchanged.');
 		else servers.om = { command: "node", args: [OM] };
 		addHook(d, "BeforeAgent", "recall-hook.ts", { hooks: [{ type: "command", command: RECALL, timeout: 5000 }] });
 	});
@@ -153,24 +153,24 @@ if (has("gemini")) {
 }
 
 if (!flags.has("--no-qmd")) {
-	console.log("\n== Mesin pencari (QMD)");
+	console.log("\n== Search engine (QMD)");
 	if (!has("qmd")) {
-		say("pasang @tobilu/qmd lewat npm");
+		say("install @tobilu/qmd with npm");
 		if (!DRY && run("npm", ["install", "-g", "@tobilu/qmd"], { stdio: "inherit" }).status !== 0) {
-			warn("QMD gagal dipasang. Jalankan: npm install -g @tobilu/qmd, lalu ulangi install.mjs.");
+			warn("QMD could not be installed. Run: npm install -g @tobilu/qmd, then run install.mjs again.");
 		}
 	}
-	say("buat indeks vault (pertama kali mengunduh model lokal, bisa beberapa menit)");
+	say("build the vault index (the first run downloads local models and can take several minutes)");
 	if (!DRY && has("qmd")) {
 		const r = spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", "--experimental-strip-types", join(".scripts", "qmd-bootstrap.ts")], { cwd: VAULT, stdio: "inherit" });
-		if (r.status !== 0) warn("Pembuatan indeks gagal; pencarian belum jalan. Lihat pesan di atas.");
+		if (r.status !== 0) warn("Building the index failed; search will not work yet. See the messages above.");
 	}
 }
 
-console.log(`\nTerhubung: ${found.join(", ") || "belum ada agent yang dikenali"}`);
-console.log("Agent lain yang mendukung MCP: tambahkan ini ke konfigurasi MCP-nya, dan salin share/instructions.md ke file instruksinya (ganti {{VAULT}} dengan path vault).");
+console.log(`\nConnected: ${found.join(", ") || "no supported agent found"}`);
+console.log("Other agents with MCP support: add this to their MCP configuration, and copy share/instructions.md into their instruction file (replace {{VAULT}} with the vault path).");
 console.log(JSON.stringify({ mcpServers: { om: { command: "node", args: [OM] } } }, null, 2));
 if (problems.length) {
-	console.log(`\nPerlu dicek:\n- ${problems.join("\n- ")}`);
+	console.log(`\nNeeds attention:\n- ${problems.join("\n- ")}`);
 	process.exitCode = 1;
 }
