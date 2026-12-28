@@ -389,8 +389,19 @@ export function findToolMarkup(input: Record<string, unknown>): string | null {
 	return describeToolMarkup(input)?.field ?? null;
 }
 
-/** The characters that end a wikilink target: heading, alias, and the brackets. */
-const LINK_TERMINATORS = /[#|[\]]/;
+/**
+ * The characters that end a wikilink target: heading, alias, the brackets — and
+ * the path separators.
+ *
+ * `/` was the omission that mattered. It does not terminate a target so much as
+ * re-root it: `[[Login toggle on feat/login-form]]` is read as the note
+ * `login-form` inside a folder `Login toggle on feat`, so the link resolves
+ * against a path that does not exist while looking perfectly ordinary in the
+ * source. Branch names, file paths and API routes all reach titles routinely,
+ * so this is the common case, not the exotic one. `\` joins it because the
+ * Windows spelling of the same name has to fail the same test.
+ */
+const LINK_TERMINATORS = /[#|[\]/\\]/;
 
 /**
  * A wikilink to a resolved note, written by `name` when the name survives as
