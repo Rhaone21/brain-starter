@@ -55,6 +55,7 @@ import {
 } from "./instruction-files.ts";
 import { escapeRegex } from "./regex.ts";
 import { parsePromotedMarker, type PromotedRef } from "./memory-promoted.ts";
+import { AGENT_SOURCES } from "./memory-write.ts";
 import {
 	extractFrontmatterField,
 	isInfraFilename,
@@ -573,6 +574,30 @@ function promotionOf(root: string, rel: string): PromotedRef | null {
 	return line ? parsePromotedMarker(unquoteScalar(line[1]!.trim())) : null;
 }
 
+/**
+ * Does this note name a `source:` belonging to some writer other than an agent
+ * capture? `AGENT_SOURCES` is imported rather than restated, so adding a new
+ * capture source reaches this gate without a second edit.
+ *
+ * A missing `source:`, missing frontmatter, or an unreadable file all answer
+ * false, so the note keeps counting: the gate exists to recognise a declared
+ * foreigner, never to require paperwork before a capture is noticed.
+ */
+function declaresForeignSource(root: string, rel: string): boolean {
+	let head: string;
+	try {
+		head = readFileSync(join(root, rel), "utf-8").slice(0, 2_000);
+	} catch {
+		return false;
+	}
+	const fm = head.match(/^---\n([\s\S]*?)\n---/);
+	if (!fm) return false;
+	const line = (fm[1] ?? "").match(/^source:\s*(.+)$/m);
+	if (!line) return false;
+	const declared = unquoteScalar(line[1]!.trim());
+	return declared !== "" && !AGENT_SOURCES.includes(declared);
+}
+
 /** Undo the quoting the capture writer applies, so the parser sees the path. */
 function unquoteScalar(s: string): string {
 	if (s.length >= 2 && ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'")))) {
@@ -605,6 +630,21 @@ function findMemoryInbox(root: string, relDir: string, nowMs: number): MemoryInb
 		// Same reasoning as the meetings scaffold (#155): a shipped README is not
 		// a capture, and counting it makes the flag permanently unclearable.
 		if (/\/readme\.md$/i.test(rel)) continue;
+		// Other writers file into this root too -- the SessionEnd hook (.scripts/session-note.py)
+		// drops one raw prompt log per session here, under `source:
+		// session-log`. An audit trail is not a capture awaiting review:
+		// there is nothing in it to promote, so counting it rebuilt exactly the
+		// permanently-unclearable flag #155 removed, and the two surfaces
+		// disagreed about what a capture is -- `recall` served 13 while hygiene
+		// demanded review of 20.
+		//
+		// Deliberately looser than the `recall` gate, which requires an
+		// `AGENT_SOURCES` value and so drops a sourceless note too. The asymmetry
+		// is the point: `recall` must not SERVE a note no agent vouched for,
+		// while hygiene should still MENTION anything unjudged sitting in the
+		// inbox. So this steps aside only for a file that declares itself
+		// something else.
+		if (declaresForeignSource(root, rel)) continue;
 		const promoted = promotionOf(root, rel);
 		if (promoted) {
 			// Counted, never demanded. The inbox flag still falls on a bare marker —
