@@ -1,155 +1,146 @@
 # Brain Starter
 
-Sistem "second brain" untuk AI coding agent. Catatan disimpan sebagai file Markdown di komputermu sendiri (vault Obsidian), dan agent bisa mencarinya dari folder proyek mana pun.
+A second brain for AI coding agents. Notes are stored as Markdown files on your own computer (an Obsidian vault), and your agent can search them from any project folder.
 
-Repo ini hanya berisi sistemnya. Folder catatannya kosong dan diisi olehmu.
+This repo contains only the system. The note folders are empty and yours to fill.
 
-## Yang kamu dapat
+## What you get
 
-- **Server MCP `om`**: `search`, `recall`, `expand`, `remember`, `record_work`.
-- **Recall otomatis**: setiap prompt dicocokkan dengan catatan lama. Kalau ada yang relevan, agent diberi petunjuk catatannya.
-- **Sinkron memori Claude Code** ke vault, supaya memori satu proyek bisa dicari dari proyek lain.
-- **Command `/om-*`** di dalam vault, misalnya `/om-standup`, `/om-dump`, `/om-wrap-up`.
-- **Brain graph**: tampilan hubungan antar catatan di browser, tanpa internet.
-- **Template** catatan kerja.
+- **`om` MCP server**: `search`, `recall`, `expand`, `remember`, `record_work`.
+- **Automatic recall**: every prompt is matched against past notes. If something is relevant, the agent gets a pointer to the note.
+- **Claude Code memory sync** into the vault, so memories from one project can be found from another.
+- **`/om-*` commands** inside the vault, such as `/om-standup`, `/om-dump`, and `/om-wrap-up`.
+- **Brain graph**: an offline browser view of how your notes connect.
+- **Templates** for work notes.
 
-## Cara kerjanya
+## How it works
 
 ```mermaid
 flowchart TD
-    A([Kamu menulis prompt]) --> B{Ada catatan lama<br/>yang cocok?}
-    B -->|Ada| C[Hook recall memberi agent<br/>petunjuk catatannya]
-    B -->|Tidak ada| D
-    C --> D[Agent mengerjakan tugas]
-    D <-->|search, recall, expand| M[Server MCP om]
-    M <--> I[(Indeks pencarian lokal<br/>QMD)]
-    I --- V[(Vault<br/>file Markdown)]
-    D --> E{Ada hal baru<br/>yang layak diingat?}
-    E -->|Pelajaran umum| F[remember<br/>memories/]
-    E -->|Hasil kerja proyek| G[record_work<br/>inbox/]
-    E -->|Tidak| H([Selesai])
+    A([You write a prompt]) --> B{Any matching<br/>past notes?}
+    B -->|Yes| C[Recall hook points<br/>the agent to the notes]
+    B -->|No| D
+    C --> D[Agent works on the task]
+    D <-->|search, recall, expand| M[om MCP server]
+    M <--> I[(Local search index<br/>QMD)]
+    I --- V[(Vault<br/>Markdown files)]
+    D --> E{Anything new<br/>worth remembering?}
+    E -->|General lesson| F[remember<br/>memories/]
+    E -->|Project work| G[record_work<br/>inbox/]
+    E -->|No| H([Done])
     F --> V
     G --> V
-    K[Memori Claude Code<br/>~/.claude] -->|disalin otomatis| V
-    V -.->|dipakai lagi di<br/>sesi berikutnya| B
+    K[Claude Code memory<br/>~/.claude] -->|copied automatically| V
+    V -.->|reused in the<br/>next session| B
 ```
 
-1. **Mengingat.** Sebelum agent mulai, prompt-mu dicocokkan dengan catatan lama. Yang dikirim ke agent hanya petunjuk lokasi catatannya, maksimal tiga per prompt. Kalau tidak ada yang cocok, tidak ada yang ditambahkan.
-2. **Bekerja.** Agent membuka catatan yang relevan atau mencari sendiri lewat server `om`.
-3. **Mencatat.** Keputusan, jebakan, dan hasil kerja disimpan ke vault, lalu bisa ditemukan di sesi berikutnya, termasuk dari proyek dan agent lain.
+1. **Recall.** Before the agent starts, your prompt is matched against past notes. The agent only receives pointers to them, three per prompt at most. If nothing matches, nothing is added.
+2. **Work.** The agent opens the relevant notes or searches on its own through the `om` server.
+3. **Record.** Decisions, gotchas, and finished work are saved to the vault and can be found in the next session, including from other projects and agents.
 
-Langkah recall otomatis berlaku di Claude Code dan Gemini CLI. Di agent lain, agent mencari sendiri lewat `om`.
+Automatic recall works in Claude Code and Gemini CLI. Other agents search on their own through `om`.
 
-Isi vault:
+What is in the vault:
 
-| Folder | Isi |
+| Folder | Contents |
 |---|---|
-| `brain/` | tujuan, keputusan, pola, dan jebakan |
-| `memories/` | pelajaran yang dicatat agent lewat `remember` |
-| `inbox/` | catatan hasil kerja lewat `record_work`, menunggu dirapikan |
-| `work/` | catatan proyek yang aktif dan arsipnya |
-| `org/`, `perf/` | orang, tim, dan catatan pencapaian |
-| `reference/` | dokumen dan panduan |
+| `brain/` | goals, decisions, patterns, and gotchas |
+| `memories/` | lessons the agent saved with `remember` |
+| `inbox/` | work notes saved with `record_work`, waiting to be sorted |
+| `work/` | active project notes and their archive |
+| `org/`, `perf/` | people, teams, and achievement notes |
+| `reference/` | documents and guides |
 
-## Dukungan agent
+## Agent support
 
-| Agent | Cari dan catat (`om`) | Recall otomatis tiap prompt | Sinkron memori |
+| Agent | Search and record (`om`) | Automatic recall per prompt | Memory sync |
 |---|---|---|---|
-| Claude Code | ya | ya | ya |
-| Gemini CLI | ya | ya | tidak |
-| Codex CLI | ya | tidak, mengandalkan instruksi di `AGENTS.md` | tidak |
-| Agent lain yang mendukung MCP | ya, konfigurasi manual | tidak | tidak |
+| Claude Code | yes | yes | yes |
+| Gemini CLI | yes | yes | no |
+| Codex CLI | yes | no, relies on the instructions in `AGENTS.md` | no |
+| Other agents with MCP support | yes, manual setup | no | no |
 
-## Pasang
+## Install
 
-Butuh [Node.js](https://nodejs.org) 22.13 ke atas, git, dan minimal satu agent di atas. Python 3 dipakai untuk sinkron memori Claude. [Obsidian](https://obsidian.md) opsional, untuk membaca catatan dengan nyaman.
+You need [Node.js](https://nodejs.org) 22.13 or later, git, and at least one of the agents above. Python 3 is used for the Claude memory sync. [Obsidian](https://obsidian.md) is optional, for reading your notes comfortably.
 
 ```bash
 git clone https://github.com/Rhaone21/brain-starter.git my-brain
 cd my-brain
-node install.mjs --dry-run   # lihat dulu apa yang akan diubah
+node install.mjs --dry-run   # preview the changes first
 node install.mjs
 ```
 
-Tanpa git: unduh ZIP dari tombol **Code > Download ZIP**, ekstrak, lalu jalankan dua perintah terakhir.
+Without git: use **Code > Download ZIP**, extract it, then run the last two commands.
 
-Pilih lokasi folder yang tetap, karena konfigurasi agent menunjuk ke sana. Kalau foldernya dipindah, hapus pengaturan lama (lihat [Lepas](#lepas)) dan jalankan `node install.mjs` lagi.
+Pick a permanent location for the folder, because your agent configuration points to it. If you move it, remove the old setup (see [Uninstall](#uninstall)) and run `node install.mjs` again.
 
-Model pencarian lokal diunduh saat pertama kali dipakai, totalnya sekitar 2,6 GB. Pencarian pertama bisa lebih dari satu menit.
+The local search models are downloaded on first use, about 2.6 GB in total. The first search can take more than a minute.
 
-Setelah itu buka ulang agent-mu, lalu coba:
+Then restart your agent and try:
 
-> ingat: proyek ini memakai pnpm, bukan npm
+> remember: this project uses pnpm, not npm
 
-> cek brain, apa yang sudah kita putuskan soal proyek ini?
+> check the brain, what have we decided about this project?
 
-Isi juga `brain/North Star.md` dengan tujuan dan fokusmu.
+Also fill in `brain/North Star.md` with your goals and focus.
 
-### Yang diubah installer
+### What the installer changes
 
-| Agent | File |
+| Agent | Files |
 |---|---|
-| Claude Code | server `om` (lewat `claude mcp add`), `~/.claude/settings.json`, `~/.claude/CLAUDE.md`, `~/.claude/skills/obsidian-brain/SKILL.md` |
-| Codex CLI | server `om` (lewat `codex mcp add`), `~/.codex/AGENTS.md` |
+| Claude Code | `om` server (through `claude mcp add`), `~/.claude/settings.json`, `~/.claude/CLAUDE.md`, `~/.claude/skills/obsidian-brain/SKILL.md` |
+| Codex CLI | `om` server (through `codex mcp add`), `~/.codex/AGENTS.md` |
 | Gemini CLI | `~/.gemini/settings.json`, `~/.gemini/GEMINI.md` |
 
-Isi lama tidak dihapus. File yang diubah installer disalin dulu ke `<nama file>.bak-brain`. Installer juga memasang paket npm global `@tobilu/qmd` kalau belum ada; lewati dengan `--no-qmd`.
+Existing content is kept. Files the installer edits are first copied to `<file name>.bak-brain`. The installer also installs the global npm package `@tobilu/qmd` if it is missing; skip that with `--no-qmd`.
 
-### Agent lain
+### Other agents
 
-Tambahkan ini ke konfigurasi MCP agent-mu, lalu salin isi `share/instructions.md` ke file instruksinya dan ganti `{{VAULT}}` dengan path vault:
+Add this to your agent's MCP configuration, then copy `share/instructions.md` into its instruction file and replace `{{VAULT}}` with the path to your vault:
 
 ```json
 {
   "mcpServers": {
     "om": {
       "command": "node",
-      "args": ["/path/ke/my-brain/.claude/scripts/om-mcp.mjs"]
+      "args": ["/path/to/my-brain/.claude/scripts/om-mcp.mjs"]
     }
   }
 }
 ```
 
-## Jaga privasi catatanmu
-
-Sesudah dipakai, folder ini berisi catatan pribadimu, termasuk salinan `~/.claude/CLAUDE.md` dan memori Claude Code.
-
-- **Jangan push vault yang sudah terisi ke repo publik.** Untuk cadangan, pakai repo private milikmu sendiri.
-- **Jangan simpan password, token, atau API key** di catatan.
-- **Jangan bagikan `brain-graph.html`.** File itu memuat isi semua catatanmu.
-- Pencarian berjalan lokal. Tetapi catatan yang dibaca agent ikut terkirim ke penyedia model agent tersebut.
-- `node install.mjs --session-notes` menyimpan isi prompt-mu ke vault setiap sesi Claude Code selesai. Fitur ini mati secara bawaan.
-
-## Perintah lain
+## Other commands
 
 ```bash
-sh .scripts/brain-graph/open.sh                # buka brain graph
-python3 .scripts/export-claude-memory.py       # sinkron memori Claude secara manual
-node .scripts/brain-graph/build.mjs            # buat brain-graph.html tanpa membukanya
+sh .scripts/brain-graph/open.sh                # open the brain graph
+python3 .scripts/export-claude-memory.py       # sync Claude memory manually
+node .scripts/brain-graph/build.mjs            # build brain-graph.html without opening it
+node install.mjs --session-notes               # also save your prompts to the vault after each Claude Code session (off by default)
 ```
 
-Matikan recall otomatis dengan variabel lingkungan `OM_RECALL=off`.
+Turn off automatic recall with the environment variable `OM_RECALL=off`.
 
-## Perbarui
+## Update
 
-Simpan dulu catatanmu, lalu tarik versi baru:
+Commit your notes first, then pull the new version:
 
 ```bash
-git add -A && git commit -m "catatan"
+git add -A && git commit -m "notes"
 git pull --no-rebase
 ```
 
-## Lepas
+## Uninstall
 
-1. Jalankan `claude mcp remove -s user om` dan `codex mcp remove om`. Untuk Gemini, hapus `om` dari `mcpServers` di `~/.gemini/settings.json`.
-2. Hapus hook yang menyebut `recall-hook.ts`, `export-claude-memory.py`, dan `session-note.py` dari `settings.json` Claude dan Gemini.
-3. Hapus blok di antara `brain-starter:start` dan `brain-starter:end` dari `CLAUDE.md`, `AGENTS.md`, dan `GEMINI.md`.
-4. Hapus folder `~/.claude/skills/obsidian-brain`.
+1. Run `claude mcp remove -s user om` and `codex mcp remove om`. For Gemini, remove `om` from `mcpServers` in `~/.gemini/settings.json`.
+2. Remove the hooks that mention `recall-hook.ts`, `export-claude-memory.py`, and `session-note.py` from the Claude and Gemini `settings.json` files.
+3. Remove the block between `brain-starter:start` and `brain-starter:end` from `CLAUDE.md`, `AGENTS.md`, and `GEMINI.md`.
+4. Delete the `~/.claude/skills/obsidian-brain` folder.
 
-Catatanmu tetap ada di folder vault.
+Your notes stay in the vault folder.
 
-## Kredit dan lisensi
+## Credits and license
 
-Dasarnya [obsidian-mind](https://github.com/breferrari/obsidian-mind) buatan Brenno Ferrari (MIT). Dokumentasi aslinya ada di [README.upstream.md](README.upstream.md) dan [ARCHITECTURE.md](ARCHITECTURE.md). Kalau butuh template Zettelkasten, ambil sendiri dari [Obsidian-Templates](https://github.com/groepl/Obsidian-Templates) buatan Edmund Gröpl.
+Built on [obsidian-mind](https://github.com/breferrari/obsidian-mind) by Brenno Ferrari (MIT). The original documentation is in [README.upstream.md](README.upstream.md) and [ARCHITECTURE.md](ARCHITECTURE.md). If you want Zettelkasten templates, get them from [Obsidian-Templates](https://github.com/groepl/Obsidian-Templates) by Edmund Gröpl.
 
-Tambahan di repo ini: installer, recall otomatis tiap prompt, sinkron memori Claude, catatan sesi, dan brain graph. Lisensinya juga [MIT](LICENSE).
+Added in this repo: the installer, automatic recall per prompt, Claude memory sync, session notes, and the brain graph. Also licensed under [MIT](LICENSE).
