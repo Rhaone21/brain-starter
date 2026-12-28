@@ -26,6 +26,8 @@
     "Home.md",
     "README.md",
     "README.*.md",
+    "install.mjs",
+    "share/**",
     "CHANGELOG.md",
     "CONTRIBUTING.md",
     "ARCHITECTURE.md",
@@ -72,7 +74,9 @@
     "perf/competencies/*.md",
     "brain/*.md",
     "reference/",
-    "memories/"
+    "memories/",
+    "brain/claude-memory/",
+    "inbox/"
   ],
   "version_fingerprints": {
     "v1": {
