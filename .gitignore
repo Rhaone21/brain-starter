@@ -52,6 +52,10 @@ node_modules/
 # query strings are the user's own thinking.
 .claude/om-mcp-audit.jsonl
 .claude/om-mcp-audit.jsonl.1
+# Per-prompt recall hook: audit log (prompt terms, hits) and per-session dedupe
+.claude/recall-hook.jsonl
+.claude/recall-hook.jsonl.1
+.claude/scripts/.recall-state.json
 
 # `reason` transcripts. A spawned session's conclusion is INFERRED, so it is
 # kept for provenance and cost review but never committed as vault knowledge —
@@ -62,3 +66,6 @@ node_modules/
 # plumbing, created when absent. The glob also covers the `.tmp` sibling it is
 # created through, which a crash between write and claim can leave behind.
 .claude/om-mcp-no-mcp.json*
+
+# Generated brain graph view (rebuild: node .scripts/brain-graph/build.mjs)
+brain-graph.html
