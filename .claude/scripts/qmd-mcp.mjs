@@ -27,7 +27,7 @@
  */
 
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -488,8 +488,11 @@ function runAsMcp() {
 // from tests (to exercise the pure helpers in isolation) must not trigger a
 // spawn.
 const entryUrl = process.argv[1]
-	? pathToFileURL(process.argv[1]).href
+	? pathToFileURL(realpathSync(process.argv[1])).href
 	: null;
-if (entryUrl === import.meta.url) {
+// realpath both sides: a vault reached through a symlink (e.g. after the folder
+// was moved and a compatibility link left behind) makes argv[1] differ from
+// import.meta.url, and the old exact compare silently skipped the spawn.
+if (entryUrl === pathToFileURL(realpathSync(fileURLToPath(import.meta.url))).href) {
 	runAsMcp();
 }
